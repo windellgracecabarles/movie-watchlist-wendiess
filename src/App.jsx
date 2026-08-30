@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Layout from "./layouts/Layout";
 import MovieList from "./components/MovieList";
+import AddMovieForm from "./components/AddMovieForm";
 import moviesData from "./data/movies";
 
 export default function App() {
@@ -22,6 +23,11 @@ export default function App() {
     setMovies(movies.filter((movie) => movie.id !== id));
   };
 
+  // Task 4: Add Movie
+  const handleAddMovie = (newMovie) => {
+    setMovies([...movies, newMovie]);
+  };
+
   return (
     <Layout>
       <div className="mb-6">
@@ -31,6 +37,8 @@ export default function App() {
           A collection of movies I've watched and want to watch.
         </p>
       </div>
+
+      <AddMovieForm onAddMovie={handleAddMovie} />
 
       <MovieList
         movies={movies}
