@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
+
 import Layout from "./layouts/Layout";
 import MovieList from "./components/MovieList";
 import AddMovieForm from "./components/AddMovieForm";
 import FilterBar from "./components/FilterBar";
 import SummaryBar from "./components/SummaryBar";
 import moviesData from "./data/movies";
+
+import { searchMovies, toWatchlistMovie } from "./api/tmdb";
+import SearchBar from "./components/SearchBar";
+import SearchResults from "./components/SearchResults";
 
 export default function App() {
   // Task 1: Restore movies from localStorage
@@ -18,6 +23,12 @@ export default function App() {
   const [filter, setFilter] = useState(() => {
     return localStorage.getItem("filter") || "all";
   });
+
+  // NEW: TMDB Search State
+  const [results, setResults] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   // Task 1: Save movies
   useEffect(() => {
@@ -33,6 +44,40 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("filter", filter);
   }, [filter]);
+
+  // NEW: Search TMDB
+  useEffect(() => {
+    if (!searchTerm) return;
+
+    let isCancelled = false;
+
+    const fetchResults = async () => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const movies = await searchMovies(searchTerm);
+
+        if (!isCancelled) {
+          setResults(movies);
+        }
+      } catch (err) {
+        if (!isCancelled) {
+          setError("Failed to fetch movies. Try again.");
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    fetchResults();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [searchTerm]);
 
   // Task 2: Toggle Watched
   const handleToggleWatched = (id) => {
@@ -75,8 +120,30 @@ export default function App() {
     return true;
   });
 
+  // NEW: Add TMDB movie to watchlist
+  const handleAddFromSearch = (tmdbMovie) => {
+    // Avoid adding duplicates
+    if (movies.some((m) => m.id === tmdbMovie.id)) return;
+
+    const watchlistMovie = toWatchlistMovie(tmdbMovie);
+
+    setMovies([...movies, watchlistMovie]);
+  };
+
   return (
     <Layout>
+
+      {/* NEW: TMDB Search */}
+      <SearchBar onSearch={setSearchTerm} />
+
+      <SearchResults
+        results={results}
+        onAdd={handleAddFromSearch}
+        isLoading={isLoading}
+        error={error}
+      />
+
+      {/* EXISTING: Personal Watchlist */}
       <SummaryBar movies={movies} />
 
       <div className="mb-6">
@@ -110,6 +177,7 @@ export default function App() {
         onToggleWatched={handleToggleWatched}
         onDelete={handleDeleteMovie}
       />
+
     </Layout>
   );
 }
